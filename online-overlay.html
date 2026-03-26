@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>All Blue Lab – Online Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Exo+2:wght@400;600;800&family=Pirata+One&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --gold:#f0c040;--orange:#ff8c00;--teal:#00d4c8;--warn:#ff6600;
+    --red:#ff3333;--blue:#4488ff;--green:#22c55e;
+    --border:rgba(0,212,200,0.4);--panel-bg:rgba(4,8,18,0.95);
+  }
+  html,body{background:transparent!important;width:320px;font-family:'Exo 2',sans-serif;color:#eee;padding:8px;}
+  .panel{width:304px;background:var(--panel-bg);border:1px solid var(--border);border-radius:12px;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(0,212,200,0.06),0 0 30px rgba(0,212,200,0.1),0 0 60px rgba(0,0,0,0.9),inset 0 1px 0 rgba(0,212,200,0.08);}
+  .panel::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(0,212,200,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,200,0.025) 1px,transparent 1px);background-size:20px 20px;pointer-events:none;z-index:0;}
+  .corner{position:absolute;width:16px;height:16px;z-index:5;}
+  .corner::before,.corner::after{content:'';position:absolute;background:var(--teal);}
+  .corner::before{width:100%;height:1.5px;top:0;left:0;}
+  .corner::after{width:1.5px;height:100%;top:0;left:0;}
+  .c-tl{top:6px;left:6px;}.c-tr{top:6px;right:6px;transform:rotate(90deg);}
+  .c-bl{bottom:6px;left:6px;transform:rotate(270deg);}.c-br{bottom:6px;right:6px;transform:rotate(180deg);}
+
+  /* HEADER */
+  .hdr{position:relative;z-index:1;padding:10px 14px 8px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(0,212,200,0.07) 0%,transparent 100%);display:flex;align-items:center;justify-content:space-between;}
+  .hdr-left{}
+  .hdr-logo{font-family:'Orbitron',monospace;font-size:0.78rem;font-weight:900;color:var(--teal);letter-spacing:0.04em;text-shadow:0 0 14px rgba(0,212,200,0.7);line-height:1;}
+  .hdr-logo span{color:var(--gold);text-shadow:0 0 10px rgba(240,192,64,0.5);}
+  .hdr-sub{font-size:0.4rem;color:rgba(0,212,200,0.55);letter-spacing:0.14em;text-transform:uppercase;font-weight:600;margin-top:3px;}
+  .live-pill{background:rgba(255,51,51,0.15);border:1px solid var(--red);color:var(--red);font-size:0.44rem;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:0.12em;animation:blink 1.8s infinite;}
+
+  /* SET BADGE */
+  .set-badge{position:relative;z-index:1;margin:10px 12px 8px;padding:8px 12px;background:linear-gradient(135deg,rgba(26,111,255,0.16) 0%,rgba(0,20,60,0.55) 100%);border:1px solid rgba(26,111,255,0.35);border-radius:7px;display:flex;align-items:center;overflow:hidden;}
+  .set-badge::after{content:'';position:absolute;top:0;left:-80%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.04),transparent);animation:shimmer 6s infinite;}
+  .set-name{font-family:'Orbitron',monospace;font-size:0.64rem;font-weight:900;color:#fff;letter-spacing:0.03em;line-height:1.2;}
+  .set-lang{font-size:0.44rem;color:var(--teal);letter-spacing:0.1em;margin-top:3px;font-weight:600;text-transform:uppercase;}
+  .set-icon{font-family:'Pirata One',serif;font-size:1.5rem;color:rgba(240,192,64,0.2);margin-left:auto;flex-shrink:0;}
+
+  /* STATS */
+  .stats-section{position:relative;z-index:1;padding:0 10px 10px;}
+  .stats-label{font-size:0.4rem;color:rgba(0,212,200,0.5);text-transform:uppercase;letter-spacing:0.15em;font-weight:700;margin-bottom:6px;padding-left:2px;}
+
+  /* COUNTDOWN */
+  .countdown-block{background:rgba(0,212,200,0.05);border:1px solid var(--border);border-radius:9px;padding:14px 12px 12px;text-align:center;position:relative;overflow:hidden;margin-bottom:6px;transition:border-color 0.5s,box-shadow 0.5s;}
+  .countdown-block.flash{border-color:var(--teal);box-shadow:0 0 18px rgba(0,212,200,0.45);}
+  .countdown-block.warn-state{border-color:var(--warn);box-shadow:0 0 18px rgba(255,102,0,0.35);animation:warnBorder 1.5s infinite;}
+  .progress-track{position:absolute;bottom:0;left:0;right:0;height:3px;background:rgba(0,212,200,0.1);}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--teal),rgba(0,212,200,0.4));transition:width 0.8s ease;}
+  .progress-fill.warn-fill{background:linear-gradient(90deg,var(--warn),rgba(255,102,0,0.4));}
+  .countdown-num{font-family:'Orbitron',monospace;font-size:3rem;font-weight:900;color:#fff;line-height:1;letter-spacing:-0.02em;transition:color 0.3s,transform 0.3s;text-shadow:0 0 24px rgba(0,212,200,0.3);}
+  .countdown-num.pop{color:var(--teal);transform:scale(1.06);}
+  .countdown-num.warn{color:var(--warn);text-shadow:0 0 24px rgba(255,102,0,0.5);animation:warnPulse 1s infinite;}
+  .countdown-lbl{font-size:0.52rem;color:rgba(0,212,200,0.75);text-transform:uppercase;letter-spacing:0.18em;margin-top:5px;font-weight:700;}
+  .countdown-lbl.warn{color:rgba(255,130,30,0.85);}
+
+  /* BOTTOM ROW: Cards Sold (blue/green) + SP (gold/orange) */
+  .stats-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .stat-box{border-radius:7px;padding:8px 6px 7px;text-align:center;transition:border-color 0.5s,box-shadow 0.5s;}
+  .stat-box.flash{box-shadow:0 0 14px rgba(255,255,255,0.2);}
+
+  /* Cards Sold — bright blue/green */
+  .stat-sold{background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.35);}
+  .stat-sold .stat-box-num{color:#4ade80;text-shadow:0 0 12px rgba(34,197,94,0.5);}
+  .stat-sold .stat-box-lbl{color:rgba(74,222,128,0.65);}
+
+  /* SP — gold/orange to show rarity */
+  .stat-sp{background:rgba(255,140,0,0.1);border:1px solid rgba(255,140,0,0.4);}
+  .stat-sp .stat-box-num{color:var(--orange);text-shadow:0 0 14px rgba(255,140,0,0.6);}
+  .stat-sp .stat-box-lbl{color:rgba(255,160,40,0.7);}
+
+  .stat-box-num{font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;line-height:1;transition:color 0.3s,transform 0.3s;}
+  .stat-box-num.pop{transform:scale(1.12);}
+  .stat-box-lbl{font-size:0.44rem;text-transform:uppercase;letter-spacing:0.1em;margin-top:3px;font-weight:700;}
+
+  /* WARN BANNER */
+  .warn-banner{position:relative;z-index:1;margin:8px 10px;padding:7px 10px;background:rgba(255,102,0,0.1);border:1px solid rgba(255,102,0,0.5);border-radius:6px;display:none;align-items:center;gap:7px;}
+  .warn-banner.visible{display:flex;animation:warnBorder 1.5s infinite;}
+  .warn-icon{font-size:0.9rem;animation:warnPulse 1s infinite;}
+  .warn-text{font-family:'Orbitron',monospace;font-size:0.54rem;font-weight:900;color:var(--warn);letter-spacing:0.06em;}
+  .warn-sub{font-size:0.4rem;color:rgba(255,150,50,0.75);margin-top:2px;}
+
+  /* DIVIDER */
+  .divider{position:relative;z-index:1;height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:2px 10px 8px;}
+
+  /* PULLS */
+  .pulls-label{position:relative;z-index:1;font-size:0.46rem;color:var(--teal);text-transform:uppercase;letter-spacing:0.14em;font-weight:800;padding:0 12px 6px;display:flex;align-items:center;gap:6px;}
+  .pulls-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent);}
+  .pull-list{position:relative;z-index:1;padding:0 10px 12px;display:flex;flex-direction:column;gap:4px;}
+  .pull-item{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:6px;padding:5px 8px;background:rgba(255,255,255,0.02);border:1px solid rgba(0,212,200,0.1);border-radius:5px;transition:all 0.4s;}
+  .pull-item.new-entry{animation:flashEntry 2.5s ease forwards;}
+  .pull-buyer{font-size:0.5rem;font-weight:700;color:var(--gold);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pull-card{font-size:0.5rem;color:#d0ddf0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pull-rarity{font-size:0.44rem;font-weight:800;padding:2px 6px;border-radius:3px;letter-spacing:0.06em;}
+
+  /* Only SP shows in overlay — gold/orange */
+  .rarity-sp{background:linear-gradient(135deg,rgba(255,140,0,0.3),rgba(255,180,0,0.15));color:#ffaa00;border:1px solid rgba(255,140,0,0.5);text-shadow:0 0 6px rgba(255,140,0,0.4);}
+  /* Others still defined for fallback */
+  .rarity-c{background:rgba(255,255,255,0.07);color:#9aaac8;}
+  .rarity-u{background:rgba(0,212,200,0.12);color:var(--teal);}
+  .rarity-r{background:rgba(60,120,220,0.18);color:#6699ff;}
+  .rarity-sr{background:rgba(200,151,42,0.2);color:var(--gold);}
+  .rarity-sec{background:rgba(255,50,50,0.18);color:#ff6666;}
+  .rarity-l{background:rgba(150,0,200,0.25);color:#dd88ff;}
+
+  .empty-pulls{font-size:0.5rem;color:#3a4a68;text-align:center;padding:12px 0;font-style:italic;}
+  .scanlines{position:absolute;inset:0;pointer-events:none;z-index:10;border-radius:12px;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 3px);}
+
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+  @keyframes shimmer{0%{left:-80%}100%{left:150%}}
+  @keyframes warnPulse{0%,100%{opacity:1}50%{opacity:0.45}}
+  @keyframes warnBorder{0%,100%{border-color:rgba(255,102,0,0.5)}50%{border-color:rgba(255,102,0,1)}}
+  @keyframes flashEntry{0%{background:rgba(0,212,200,0.14);border-color:var(--teal);}70%{background:rgba(0,212,200,0.04);}100%{background:rgba(255,255,255,0.02);border-color:rgba(0,212,200,0.1);}}
+</style>
+</head>
+<body>
+<div class="panel">
+  <div class="corner c-tl"></div><div class="corner c-tr"></div>
+  <div class="corner c-bl"></div><div class="corner c-br"></div>
+  <div class="hdr">
+    <div class="hdr-left">
+      <div class="hdr-logo">ALL<span>BLUE</span> LAB</div>
+      <div class="hdr-sub">Dr. Vegapunk · Vending Machine</div>
+    </div>
+    <div class="live-pill">● LIVE</div>
+  </div>
+  <div class="set-badge">
+    <div><div class="set-name" id="setName">ONE PIECE TCG</div><div class="set-lang" id="setLang">NM · JP</div></div>
+    <div class="set-icon">☠</div>
+  </div>
+  <div class="stats-section">
+    <div class="stats-label">▸ Vending Machine Status</div>
+    <div class="countdown-block" id="countdownBlock">
+      <div class="countdown-num" id="numSpins">330</div>
+      <div class="countdown-lbl" id="lblSpins">Remaining Spins</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:100%"></div></div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box stat-sold" id="box-cardsSold">
+        <div class="stat-box-num" id="num-cardsSold">—</div>
+        <div class="stat-box-lbl">Cards Sold</div>
+      </div>
+      <div class="stat-box stat-sp" id="box-spLeft">
+        <div class="stat-box-num" id="num-spLeft">—</div>
+        <div class="stat-box-lbl">SP Left ✦</div>
+      </div>
+    </div>
+  </div>
+  <div class="warn-banner" id="warnBanner">
+    <span class="warn-icon">⚠</span>
+    <div><div class="warn-text">FINAL SPINS REMAINING</div><div class="warn-sub">Machine ending soon — last chance!</div></div>
+  </div>
+  <div class="divider"></div>
+  <div class="pulls-label">🎴 Recent Pulls</div>
+  <div class="pull-list" id="pullList"><div class="empty-pulls">Waiting for first pull...</div></div>
+  <div class="scanlines"></div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyBcxRb77KxXGbJKF_v_MvTS2JaqQ8pLjjY",
+    authDomain: "the-all-blue-tcg-66092.firebaseapp.com",
+    databaseURL: "https://the-all-blue-tcg-66092-default-rtdb.firebaseio.com",
+    projectId: "the-all-blue-tcg-66092",
+    storageBucket: "the-all-blue-tcg-66092.firebasestorage.app",
+    messagingSenderId: "1073214498097",
+    appId: "1:1073214498097:web:2c5fcc7ef877684adebc10"
+  };
+
+  const TOTAL = 330;
+  const rarityMap = {C:'rarity-c',UC:'rarity-u',R:'rarity-r',L:'rarity-l',SR:'rarity-sr',SEC:'rarity-sec',SP:'rarity-sp'};
+  let lastPullCount = 0;
+
+  function flashEl(nId,bId){
+    const n=document.getElementById(nId),b=document.getElementById(bId);
+    if(n){n.classList.add('pop');setTimeout(()=>n.classList.remove('pop'),700);}
+    if(b){b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),900);}
+  }
+
+  function render(data){
+    document.getElementById('setName').textContent = data.setName||'ONE PIECE TCG';
+    document.getElementById('setLang').textContent = data.setLang||'NM · JP';
+
+    const spins = parseInt(data.cardsLeft)||0;
+    const numEl = document.getElementById('numSpins');
+    const lblEl = document.getElementById('lblSpins');
+    const block = document.getElementById('countdownBlock');
+    const fill  = document.getElementById('progressFill');
+    const warn  = document.getElementById('warnBanner');
+
+    if(numEl.textContent !== String(spins)){ numEl.textContent=spins; flashEl('numSpins','countdownBlock'); }
+    const pct = Math.max(0,Math.min(100,(spins/TOTAL)*100));
+    fill.style.width = pct+'%';
+    const isWarn = spins>0 && spins<=50;
+    numEl.classList.toggle('warn',isWarn);
+    lblEl.classList.toggle('warn',isWarn);
+    block.classList.toggle('warn-state',isWarn);
+    fill.classList.toggle('warn-fill',isWarn);
+    isWarn ? warn.classList.add('visible') : warn.classList.remove('visible');
+
+    const sold = data.cardsSold??'—';
+    const soldEl = document.getElementById('num-cardsSold');
+    if(soldEl.textContent!==String(sold)){soldEl.textContent=sold;flashEl('num-cardsSold','box-cardsSold');}
+
+    const sp = data.spLeft??'—';
+    const spEl = document.getElementById('num-spLeft');
+    if(spEl.textContent!==String(sp)){spEl.textContent=sp;flashEl('num-spLeft','box-spLeft');}
+
+    const pulls = data.pulls||[];
+    const list  = document.getElementById('pullList');
+    const isNew = pulls.length>lastPullCount;
+    lastPullCount = pulls.length;
+    if(!pulls.length){list.innerHTML='<div class="empty-pulls">Waiting for first pull...</div>';return;}
+    // Show only SP pulls in overlay, or all if none are SP
+    const display = [...pulls].reverse().slice(0,6);
+    list.innerHTML = display.map((p,i)=>`
+      <div class="pull-item ${i===0&&isNew?'new-entry':''}">
+        <span class="pull-buyer">${p.buyer||'???'}</span>
+        <span class="pull-card">${p.cardName||'—'}</span>
+        <span class="pull-rarity ${rarityMap[(p.rarity||'C').toUpperCase()]||'rarity-c'}">${p.rarity||'C'}</span>
+      </div>`).join('');
+  }
+
+  const app = initializeApp(FIREBASE_CONFIG);
+  const db  = getDatabase(app);
+  onValue(ref(db,'allblue'), snap=>{ if(snap.exists()) render(snap.val()); });
+</script>
+</body>
+</html>
